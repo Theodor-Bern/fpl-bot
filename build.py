@@ -112,9 +112,6 @@ def build_team_gw(player_gw):
     opp = df[["fixture", "team", "xg_for"]].rename(columns={"team": "opponent", "xg_for": "xg_against"})
     return df.merge(opp, on=["fixture", "opponent"], how="left")
 
-    
-    
-
 
 if __name__ == "__main__":
     # Only runs on `python build.py`, not when another file imports these functions
@@ -129,7 +126,7 @@ if __name__ == "__main__":
         "players": build_players(bootstrap),
         "fixtures": fx,
         "player_gw": pgw,
-        "team_gw": build_team_gw(pgw)
+        "team_gw": build_team_gw(pgw),
         
     }
     # A duplicate row would silently double a player's xG and points in every model

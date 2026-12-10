@@ -7,7 +7,10 @@ import requests
 
 FPL = "https://fantasy.premierleague.com/api"
 UNDERSTAT = "https://understat.com"
+ODDS = "https://www.football-data.co.uk/fixtures.csv"  # upcoming matches, updated before each round
 SEASON = "2026"  # Understat names a season by its start year
+PREV_SEASON = "2025-26"  # last season, prior for fdr.py. Update each summer
+VAASTAV = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/{}/gws/merged_gw.csv"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 UNDERSTAT_HEADERS = {"X-Requested-With": "XMLHttpRequest"}  # without it Understat returns HTML
 RAW = Path("data/raw")
@@ -66,6 +69,23 @@ def fetch_understat(run_dir):
     print(f"understat: {len(new)} new matches")
 
 
+def fetch_odds(run_dir):
+    """Bookmaker odds for upcoming matches, all leagues (fdr.py keeps the Premier League)."""
+    r = requests.get(ODDS, headers=HEADERS, timeout=30)
+    r.raise_for_status()
+    (run_dir / "odds.csv").write_bytes(r.content)
+
+
+def fetch_prev_season():
+    """Last season's per-player GW data. Never changes, so downloaded once."""
+    path = RAW / "vaastav" / f"{PREV_SEASON}.csv"
+    if not path.exists():
+        r = requests.get(VAASTAV.format(PREV_SEASON), headers=HEADERS, timeout=60)
+        r.raise_for_status()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(r.content)
+
+
 if __name__ == "__main__":
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = RAW / ts
@@ -74,4 +94,12 @@ if __name__ == "__main__":
         fetch_understat(run_dir)
     except (requests.RequestException, RuntimeError) as e:
         print(f"Understat skipped: {e}")
+    try:
+        fetch_odds(run_dir)
+    except requests.RequestException as e:
+        print(f"Odds skipped: {e}")  # fdr.py then uses the own model only
+    try:
+        fetch_prev_season()
+    except requests.RequestException as e:
+        print(f"Last season skipped: {e}")  # fdr.py then uses this season only
     print(f"Saved to {run_dir}")
